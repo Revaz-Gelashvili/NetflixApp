@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
-import { SoundOffIcon, SoundOnIcon } from "../Icons/Icons";
+import { SoundLowIcon, SoundOffIcon, SoundOnIcon } from "../Icons/Icons";
 
 export const VIDEO_QUERY =
   "(min-width: 768px) and (prefers-reduced-motion: no-preference)";
@@ -10,18 +10,21 @@ export const VIDEO_QUERY =
  * Only on tablets and desktops; phones keep the still image underneath.
  * Mount it with key={videoKey} so each trailer starts fresh.
  */
-export default function TrailerVideo({ videoKey, muted, onReady }) {
+export default function TrailerVideo({ videoKey, muted, volume = 100, onReady }) {
   const enabled = useMediaQuery(VIDEO_QUERY);
   const frameRef = useRef(null);
   const [visible, setVisible] = useState(false);
 
+  // YouTube IFrame API commands over postMessage (needs enablejsapi=1).
   useEffect(() => {
     if (!visible) return;
-    frameRef.current?.contentWindow?.postMessage(
-      JSON.stringify({ event: "command", func: muted ? "mute" : "unMute", args: [] }),
-      "*",
-    );
-  }, [muted, visible]);
+    const player = frameRef.current?.contentWindow;
+    if (!player) return;
+    const send = (func, args = []) =>
+      player.postMessage(JSON.stringify({ event: "command", func, args }), "*");
+    send("setVolume", [volume]);
+    send(muted ? "mute" : "unMute");
+  }, [muted, volume, visible]);
 
   if (!enabled || !videoKey) return null;
 
@@ -70,16 +73,39 @@ export default function TrailerVideo({ videoKey, muted, onReady }) {
   );
 }
 
-export function SoundToggle({ muted, onToggle, className = "" }) {
+/** Mute button with a volume slider that opens on hover (always open on touch). */
+export function SoundControl({ sound, className = "" }) {
+  const { muted, volume, toggleMuted, changeVolume } = sound;
+  const level = muted ? 0 : volume;
+  const Icon = muted ? SoundOffIcon : volume < 50 ? SoundLowIcon : SoundOnIcon;
+
   return (
-    <button
-      type="button"
-      onClick={onToggle}
-      aria-label={muted ? "Unmute trailer" : "Mute trailer"}
-      aria-pressed={!muted}
-      className={`fade-up grid size-11 place-items-center rounded-full bg-black/40 text-white ring-1 ring-white/30 backdrop-blur transition hover:bg-black/60 hover:ring-white/60 ${className}`}
+    <div
+      className={`group/sound fade-up flex items-center rounded-full bg-black/45 ring-1 ring-white/30 backdrop-blur transition hover:bg-black/65 hover:ring-white/60 ${className}`}
     >
-      {muted ? <SoundOffIcon className="size-5" /> : <SoundOnIcon className="size-5" />}
-    </button>
+      <div className="flex h-11 w-28 items-center overflow-hidden pl-4 transition-[width,opacity] duration-300 can-hover:w-0 can-hover:pl-0 can-hover:opacity-0 can-hover:group-hover/sound:w-28 can-hover:group-hover/sound:pl-4 can-hover:group-hover/sound:opacity-100 can-hover:group-focus-within/sound:w-28 can-hover:group-focus-within/sound:pl-4 can-hover:group-focus-within/sound:opacity-100">
+        <input
+          type="range"
+          min="0"
+          max="100"
+          step="1"
+          value={level}
+          onChange={(e) => changeVolume(Number(e.target.value))}
+          aria-label="Trailer volume"
+          aria-valuetext={muted ? "Muted" : `${volume}%`}
+          style={{ "--fill": `${level}%` }}
+          className="volume-range w-full"
+        />
+      </div>
+      <button
+        type="button"
+        onClick={toggleMuted}
+        aria-label={muted ? "Unmute trailer" : "Mute trailer"}
+        aria-pressed={!muted}
+        className="grid size-11 shrink-0 place-items-center rounded-full text-white"
+      >
+        <Icon className="size-5" />
+      </button>
+    </div>
   );
 }

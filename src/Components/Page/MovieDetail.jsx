@@ -12,7 +12,8 @@ import {
 import Card from "../Card/Card";
 import LibraryButtons from "../Library/LibraryButtons";
 import { AmbientBackground, EmptyState, MovieGrid, PageLoader } from "../UI/UI";
-import TrailerVideo, { SoundToggle } from "../Theater/TrailerVideo";
+import TrailerVideo, { SoundControl } from "../Theater/TrailerVideo";
+import { useTrailerSound } from "../../hooks/useTrailerSound";
 import { fillRows, useGridColumns } from "../../hooks/useGridColumns";
 import {
   ArrowLeftIcon,
@@ -35,7 +36,7 @@ export default function MovieDetail() {
   const navigate = useNavigate();
   const location = useLocation();
   const [state, setState] = useState({ id: null, movie: null, error: null });
-  const [muted, setMuted] = useState(true);
+  const sound = useTrailerSound();
   const [readyKey, setReadyKey] = useState(null);
   const columns = useGridColumns();
 
@@ -118,7 +119,8 @@ export default function MovieDetail() {
           <TrailerVideo
             key={trailer.key}
             videoKey={trailer.key}
-            muted={muted}
+            muted={sound.muted}
+            volume={sound.volume}
             onReady={() => setReadyKey(trailer.key)}
           />
         )}
@@ -127,9 +129,8 @@ export default function MovieDetail() {
       </div>
 
       {trailer && readyKey === trailer.key && (
-        <SoundToggle
-          muted={muted}
-          onToggle={() => setMuted((m) => !m)}
+        <SoundControl
+          sound={sound}
           className="absolute top-20 right-4 z-20 sm:top-24 sm:right-6 lg:right-10"
         />
       )}

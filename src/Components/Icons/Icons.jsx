@@ -117,6 +117,13 @@ export const SoundOnIcon = (props) => (
   </Svg>
 );
 
+export const SoundLowIcon = (props) => (
+  <Svg {...props}>
+    <path d="M11 5 6 9H3v6h3l5 4V5Z" />
+    <path d="M15.5 8.5a5 5 0 0 1 0 7" />
+  </Svg>
+);
+
 export const SoundOffIcon = (props) => (
   <Svg {...props}>
     <path d="M11 5 6 9H3v6h3l5 4V5Z" />
