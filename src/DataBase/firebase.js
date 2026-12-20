@@ -1,5 +1,5 @@
 import { initializeApp } from "firebase/app";
-import { getAnalytics } from "firebase/analytics";
+import { getAnalytics, isSupported } from "firebase/analytics";
 import { getAuth } from "firebase/auth";
 import { getFirestore } from "firebase/firestore";
 
@@ -14,6 +14,9 @@ const firebaseConfig = {
 };
 
 const app = initializeApp(firebaseConfig);
-const analytics = getAnalytics(app);
+// Analytics throws where it is unsupported (some privacy modes, cookies off).
+isSupported()
+  .then((supported) => supported && getAnalytics(app))
+  .catch(() => {});
 export const auth = getAuth(app);
 export const db = getFirestore(app);

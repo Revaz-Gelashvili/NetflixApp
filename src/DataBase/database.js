@@ -1,58 +1,49 @@
+import { doc, runTransaction } from "firebase/firestore";
 import { db } from "./firebase.js";
-import {
-  doc,
-  setDoc,
-  arrayUnion,
-  updateDoc,
-  getDoc,
-  arrayRemove,
-} from "firebase/firestore";
+import { toLibraryMovie } from "../utils/movie.js";
 
-export const addToWishlist = async (userId, movie) => {
-  const userDocRef = doc(db, "users", userId);
-
-  try {
-    const userDoc = await getDoc(userDocRef);
-
-    if (!userDoc.exists()) {
-      await setDoc(userDocRef, {
-        wishlist: [movie],
-        watched: [],
-      });
-    } else {
-      await updateDoc(userDocRef, {
-        wishlist: arrayUnion(movie),
-      });
-    }
-    console.log("Фильм добавлен в Wishlist!");
-  } catch (error) {
-    console.error("Ошибка при добавлении в Wishlist:", error);
-  }
-};
-
-export const removeFromWishlist = async (userId, movie) => {
-  const userDocRef = doc(db, "users", userId);
-
-  try {
-    await updateDoc(userDocRef, {
-      wishlist: arrayRemove(movie),
+/**
+ * Read-modify-write of users/{uid} inside a transaction. Items are matched by
+ * movie id, not by deep equality as arrayRemove does, so entries whose rating
+ * changed on TMDB since they were saved can still be removed, and the same
+ * movie is never stored twice.
+ */
+async function mutateLibrary(uid, update) {
+  const ref = doc(db, "users", uid);
+  await runTransaction(db, async (tx) => {
+    const snap = await tx.get(ref);
+    const data = snap.exists() ? snap.data() : {};
+    const next = update({
+      wishlist: data.wishlist ?? [],
+      watched: data.watched ?? [],
     });
-    console.log("Удалено из базы");
-  } catch (error) {
-    console.error("Ошибка удаления:", error);
-  }
-};
+    tx.set(ref, next, { merge: true });
+  });
+}
 
-export const addToWatched = async (userId, movie) => {
-  const userDocRef = doc(db, "users", userId);
+export const addToWishlist = (uid, movie) =>
+  mutateLibrary(uid, ({ wishlist }) => ({
+    wishlist: wishlist.some((m) => m.id === movie.id)
+      ? wishlist
+      : [...wishlist, { ...toLibraryMovie(movie), addedAt: Date.now() }],
+  }));
 
-  try {
-    await updateDoc(userDocRef, {
-      watched: arrayUnion({ ...movie, watchedAt: new Date() }),
-      wishlist: arrayRemove(movie),
-    });
-    console.log("Фильм добавлен в Watched!");
-  } catch (error) {
-    console.error("Ошибка при добавлении в Watched:", error);
-  }
-};
+export const removeFromWishlist = (uid, movieId) =>
+  mutateLibrary(uid, ({ wishlist }) => ({
+    wishlist: wishlist.filter((m) => m.id !== movieId),
+  }));
+
+/** Marks a movie as watched and takes it off the wishlist. */
+export const addToWatched = (uid, movie) =>
+  mutateLibrary(uid, ({ wishlist, watched }) => ({
+    wishlist: wishlist.filter((m) => m.id !== movie.id),
+    watched: [
+      ...watched.filter((m) => m.id !== movie.id),
+      { ...toLibraryMovie(movie), watchedAt: new Date() },
+    ],
+  }));
+
+export const removeFromWatched = (uid, movieId) =>
+  mutateLibrary(uid, ({ watched }) => ({
+    watched: watched.filter((m) => m.id !== movieId),
+  }));

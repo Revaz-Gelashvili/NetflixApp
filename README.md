@@ -1,18 +1,34 @@
-# React + Vite
+# WishList.TV
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A movie wishlist built with React 19, Vite, Tailwind CSS 4, Firebase (Auth + Firestore) and the TMDB API.
 
-Currently, two official plugins are available:
+## Features
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- Trending carousel, category tabs (Popular, Now Playing, Top Rated, Upcoming) and paginated "Load more"
+- Search kept in the URL (`/?q=...`): shareable, survives reloads, works from any page
+- Movie pages with cast, trailer, facts and recommendations
+- Wishlist and Watched lists synced to Firestore, with sorting and filtering
+- Email/password auth with "remember me" and password reset
+- Responsive layout for phones, tablets and desktops; touch-friendly controls
 
-## React Compiler
+## Development
 
-The React Compiler is enabled on this template. See [this documentation](https://react.dev/learn/react-compiler) for more information.
+```bash
+npm install
+npm run dev
+```
 
-Note: This will impact Vite dev & build performances.
+Optional: put your own TMDB key in `.env.local` as `VITE_TMDB_API_KEY=...`.
 
-## Expanding the ESLint configuration
+## Data model
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+`users/{uid}` in Firestore:
+
+```js
+{
+  wishlist: [{ id, title, poster, backdrop, release_date, vote_average, addedAt }],
+  watched:  [{ id, title, poster, backdrop, release_date, vote_average, watchedAt }]
+}
+```
+
+Entries are matched by `id`; writes run in a transaction so the same movie is never stored twice.

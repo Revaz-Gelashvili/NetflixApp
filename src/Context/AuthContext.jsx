@@ -1,35 +1,26 @@
-import React, { createContext, useContext, useEffect, useState } from "react";
-import { auth } from "../DataBase/firebase";
+import React, { useEffect, useState } from "react";
 import { onAuthStateChanged, signOut } from "firebase/auth";
+import { auth } from "../DataBase/firebase";
+import { AuthContext } from "./contexts";
 
-const AuthContext = createContext();
+const logout = () => signOut(auth);
 
 export function AuthContextProvider({ children }) {
-  const [user, setUser] = useState(null);
+  // `initializing` stays true until Firebase reports the restored session,
+  // so pages do not flash a "please sign in" state for signed-in users.
+  const [state, setState] = useState({ user: null, initializing: true });
 
-  useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
-      setUser(currentUser);
-    });
-    return () => unsubscribe();
-  }, []);
-
-  const logout = () => {
-    return signOut(auth);
-  };
+  useEffect(
+    () =>
+      onAuthStateChanged(auth, (user) =>
+        setState({ user, initializing: false }),
+      ),
+    [],
+  );
 
   return (
-    <AuthContext.Provider value={{ user, logout }}>
+    <AuthContext.Provider value={{ ...state, logout }}>
       {children}
     </AuthContext.Provider>
   );
-}
-
-export function useAuth() {
-  const context = useContext(AuthContext);
-  // Заглушка, чтобы приложение не падало, если контекст не успел загрузиться
-  if (!context) {
-    return { user: null, logout: async () => {} };
-  }
-  return context;
 }
