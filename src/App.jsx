@@ -4,6 +4,7 @@ import Header from "./Components/Header/Header.jsx";
 import Footer from "./Components/Footer/Footer.jsx";
 import Page from "./Components/Page/Page.jsx";
 import ScrollToTop from "./Components/UI/ScrollToTop.jsx";
+import CinemaMode from "./Components/Theater/CinemaMode.jsx";
 import { PageLoader } from "./Components/UI/UI.jsx";
 
 const MovieDetail = lazy(() => import("./Components/Page/MovieDetail.jsx"));
@@ -16,6 +17,7 @@ export default function App() {
   return (
     <div className="flex min-h-svh flex-col bg-black text-white">
       <ScrollToTop />
+      <CinemaMode />
       <Header />
       <main className="relative flex-1 overflow-x-clip">
         <Suspense fallback={<PageLoader />}>

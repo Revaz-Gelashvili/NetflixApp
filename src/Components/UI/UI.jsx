@@ -96,9 +96,9 @@ export function AmbientBackground() {
           <source src={backgroundVideo} type="video/mp4" />
         </video>
       )}
-      <div className="absolute inset-0 bg-black/70" />
+      <div data-cinema="dim" className="absolute inset-0 bg-black/70" />
       <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_60%_at_50%_0%,rgba(220,38,38,0.14),transparent_70%)]" />
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_45%,rgba(0,0,0,0.85)_100%)]" />
+      <div data-cinema="dim" className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_45%,rgba(0,0,0,0.85)_100%)]" />
       <div className="film-grain absolute inset-0 opacity-[0.06]" />
     </div>
   );

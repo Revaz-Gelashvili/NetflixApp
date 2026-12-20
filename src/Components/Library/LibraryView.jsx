@@ -86,7 +86,7 @@ export default function LibraryView({ kind, title, timeField, icon, empty }) {
   return (
     <div className="relative min-h-[80svh]">
       <AmbientBackground />
-      <section className="page-container relative z-10 pt-24 pb-16 sm:pt-28">
+      <section data-cinema="ui" className="page-container relative z-10 pt-24 pb-16 sm:pt-28">
         <div className="mb-8 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <h1 className="text-3xl font-black tracking-tight text-white sm:text-4xl">

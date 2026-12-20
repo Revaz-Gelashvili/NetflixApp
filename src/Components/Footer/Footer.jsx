@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 
 export default function Footer() {
   return (
-    <footer className="relative z-10 mt-auto border-t border-white/10 bg-black">
+    <footer data-cinema="ui" className="relative z-10 mt-auto border-t border-white/10 bg-black">
       <div className="page-container flex flex-col gap-3 py-8 text-sm text-neutral-500 sm:flex-row sm:items-center sm:justify-between">
         <p>
           <Link to="/" className="font-black tracking-tighter text-red-600 uppercase">

@@ -152,6 +152,31 @@
   }
 }
 
+/* Cinema mode (CinemaMode.jsx): after a while without input the interface
+   ("ui") fades almost out and overlays over the video ("dim") thin out.
+   Fades out slowly, comes back quickly on any activity. */
+[data-cinema] {
+  transition-property: opacity;
+  transition-duration: 0.5s;
+  transition-timing-function: ease;
+}
+header[data-cinema] {
+  transition-property: opacity, background-color, border-color;
+}
+html[data-idle] [data-cinema] {
+  transition-duration: 1.8s;
+}
+html[data-idle] [data-cinema="ui"] {
+  opacity: 0.12;
+}
+html[data-idle] [data-cinema="dim"] {
+  opacity: 0.25;
+}
+html[data-idle],
+html[data-idle] * {
+  cursor: none !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

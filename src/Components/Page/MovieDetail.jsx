@@ -124,18 +124,20 @@ export default function MovieDetail() {
             onReady={() => setReadyKey(trailer.key)}
           />
         )}
-        <div className="absolute inset-0 bg-linear-to-r from-black/90 via-black/55 to-black/10" />
-        <div className="absolute inset-0 bg-linear-to-t from-black/80 via-black/30 to-black/40" />
+        <div data-cinema="dim" className="absolute inset-0 bg-linear-to-r from-black/90 via-black/55 to-black/10" />
+        <div data-cinema="dim" className="absolute inset-0 bg-linear-to-t from-black/80 via-black/30 to-black/40" />
       </div>
 
       {trailer && readyKey === trailer.key && (
-        <SoundControl
-          sound={sound}
+        <div
+          data-cinema="ui"
           className="absolute top-20 right-4 z-20 sm:top-24 sm:right-6 lg:right-10"
-        />
+        >
+          <SoundControl sound={sound} />
+        </div>
       )}
 
-      <div className="page-container relative z-10 pt-20 pb-16 sm:pt-24">
+      <div data-cinema="ui" className="page-container relative z-10 pt-20 pb-16 sm:pt-24">
         {/* location.key "default" = first page of the visit: go home, not off-site. */}
         <button
           type="button"

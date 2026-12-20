@@ -6,7 +6,7 @@ import { FilmIcon } from "../Icons/Icons";
 export default function NotFound() {
   useDocumentTitle("Page not found");
   return (
-    <div className="flex min-h-[80svh] items-center pt-16">
+    <div data-cinema="ui" className="flex min-h-[80svh] items-center pt-16">
       <EmptyState
         icon={FilmIcon}
         title="This page is not in our catalogue"

@@ -104,11 +104,11 @@ export default function Hero({ movies }) {
             onReady={() => setReadyKey(trailerKey)}
           />
         )}
-        <div className="absolute inset-0 bg-linear-to-r from-black/85 via-black/35 to-transparent" />
-        <div className="absolute inset-0 bg-linear-to-t from-black/70 via-transparent to-black/40" />
+        <div data-cinema="dim" className="absolute inset-0 bg-linear-to-r from-black/85 via-black/35 to-transparent" />
+        <div data-cinema="dim" className="absolute inset-0 bg-linear-to-t from-black/70 via-transparent to-black/40" />
       </div>
 
-      <div className="page-container w-full pb-4 sm:pb-8">
+      <div data-cinema="ui" className="page-container w-full pb-4 sm:pb-8">
         <div className="flex items-end justify-between gap-6">
           <div key={active.id} className="fade-up max-w-2xl">
             <p className="mb-3 text-xs font-bold tracking-[0.3em] text-red-500 uppercase">

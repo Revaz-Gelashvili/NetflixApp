@@ -90,6 +90,7 @@ export default function Header() {
   return (
     <>
       <header
+        data-cinema="ui"
         className={`fixed inset-x-0 top-0 z-50 pt-[env(safe-area-inset-top)] transition-colors duration-300 ${
           solid
             ? "border-b border-white/10 bg-black/80 backdrop-blur-xl"

@@ -128,6 +128,7 @@ export default function Page() {
         {!query && <Hero movies={trending} />}
 
         <section
+          data-cinema="ui"
           className={`page-container relative pb-16 ${query ? "pt-32 md:pt-28" : "pt-4"}`}
         >
           {query ? (
