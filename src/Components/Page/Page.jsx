@@ -9,6 +9,7 @@ import {
 import { useToast } from "../../Context/contexts";
 import { useDocumentTitle } from "../../hooks/useDocumentTitle";
 import { uniqueById } from "../../utils/movie";
+import { fillRows, useGridColumns } from "../../hooks/useGridColumns";
 import Card from "../Card/Card.jsx";
 import Hero from "../Hero/Hero.jsx";
 import {
@@ -20,6 +21,8 @@ import {
 } from "../UI/UI.jsx";
 import { FilmIcon, SearchIcon } from "../Icons/Icons";
 
+// The grid always shows whole rows, and at least this many while there is more to load.
+const MIN_ROWS = 4;
 const EMPTY_LIST = { key: null, items: [], page: 0, totalPages: 0, error: null };
 const fetchPage = (query, category, page, signal) =>
   query
@@ -39,7 +42,9 @@ export default function Page() {
   const key = `${query ? `q:${query}` : `c:${category}`}#${attempt}`;
   const [list, setList] = useState(EMPTY_LIST);
   const [loadingMore, setLoadingMore] = useState(false);
+  const [failedKey, setFailedKey] = useState(null);
   const [trending, setTrending] = useState([]);
+  const columns = useGridColumns();
 
   useDocumentTitle(query ? `“${query}”` : "");
 
@@ -76,7 +81,8 @@ export default function Page() {
   }, [key, query, category]);
 
   const loading = list.key !== key;
-  const canLoadMore = !loading && list.page < list.totalPages;
+  const hasMore = !loading && !list.error && list.page < list.totalPages;
+  const visibleItems = fillRows(list.items, columns, { hasMore });
 
   const loadMore = async () => {
     const requestKey = list.key;
@@ -95,10 +101,24 @@ export default function Page() {
     } catch (error) {
       console.error(error);
       toast.show("Could not load more movies.", { type: "error" });
+      setFailedKey(requestKey);
     } finally {
       setLoadingMore(false);
     }
   };
+
+  // Top up to MIN_ROWS full rows: one TMDB page (20) is not enough for 7 columns,
+  // and widening the window adds columns.
+  const needsTopUp =
+    hasMore &&
+    !loadingMore &&
+    failedKey !== list.key &&
+    list.items.length < MIN_ROWS * columns;
+  useEffect(() => {
+    if (needsTopUp) loadMore();
+    // loadMore is recreated each render; needsTopUp is the only trigger.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [needsTopUp]);
 
   return (
     <div className="relative">
@@ -108,7 +128,7 @@ export default function Page() {
         {!query && <Hero movies={trending} />}
 
         <section
-          className={`page-container pb-16 ${query ? "pt-32 md:pt-28" : "pt-4"}`}
+          className={`page-container relative pb-16 ${query ? "pt-32 md:pt-28" : "pt-4"}`}
         >
           {query ? (
             <div className="mb-6">
@@ -148,7 +168,7 @@ export default function Page() {
           )}
 
           {loading ? (
-            <SkeletonGrid />
+            <SkeletonGrid rows={MIN_ROWS} />
           ) : list.error ? (
             <EmptyState
               icon={FilmIcon}
@@ -172,12 +192,12 @@ export default function Page() {
           ) : (
             <>
               <MovieGrid>
-                {list.items.map((movie, i) => (
+                {visibleItems.map((movie, i) => (
                   <Card key={movie.id} movie={movie} eager={i < 6} />
                 ))}
               </MovieGrid>
 
-              {canLoadMore && (
+              {hasMore && (
                 <div className="mt-10 flex justify-center">
                   <button
                     type="button"

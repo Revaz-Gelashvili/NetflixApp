@@ -11,7 +11,9 @@ import {
 } from "../../utils/movie";
 import Card from "../Card/Card";
 import LibraryButtons from "../Library/LibraryButtons";
-import { EmptyState, MovieGrid, PageLoader } from "../UI/UI";
+import { AmbientBackground, EmptyState, MovieGrid, PageLoader } from "../UI/UI";
+import TrailerVideo, { SoundToggle } from "../Theater/TrailerVideo";
+import { fillRows, useGridColumns } from "../../hooks/useGridColumns";
 import {
   ArrowLeftIcon,
   FilmIcon,
@@ -33,6 +35,9 @@ export default function MovieDetail() {
   const navigate = useNavigate();
   const location = useLocation();
   const [state, setState] = useState({ id: null, movie: null, error: null });
+  const [muted, setMuted] = useState(true);
+  const [readyKey, setReadyKey] = useState(null);
+  const columns = useGridColumns();
 
   useEffect(() => {
     const controller = new AbortController();
@@ -75,7 +80,9 @@ export default function MovieDetail() {
   const year = getYear(movie.release_date);
   const director = movie.credits?.crew?.find((c) => c.job === "Director");
   const cast = (movie.credits?.cast ?? []).slice(0, 16);
-  const recommendations = (movie.recommendations?.results ?? []).slice(0, 12);
+  const recommendations = fillRows(movie.recommendations?.results ?? [], columns, {
+    maxRows: columns > 3 ? 2 : 3,
+  });
   const poster = imageUrl(movie.poster_path, "w500");
   const backdrop = imageUrl(movie.backdrop_path, "w1280");
 
@@ -90,16 +97,44 @@ export default function MovieDetail() {
 
   return (
     <article className="relative overflow-x-clip">
-      {/* Backdrop */}
-      <div aria-hidden="true" className="absolute inset-x-0 top-0 h-[85svh] max-h-225">
+      <AmbientBackground />
+
+      {/* Screen light: a blurred copy of the backdrop tints the page below it. */}
+      {backdrop && (
+        <img
+          aria-hidden="true"
+          src={imageUrl(movie.backdrop_path, "w300")}
+          alt=""
+          className="pointer-events-none absolute inset-x-0 top-[40svh] z-0 h-[80svh] w-full object-cover opacity-30 blur-[100px] saturate-150"
+        />
+      )}
+
+      {/* Backdrop: still image, muted trailer on top, fading into the room. */}
+      <div aria-hidden="true" className="fade-bottom absolute inset-x-0 top-0 z-0 h-[90svh] max-h-240 overflow-hidden">
         {backdrop && (
           <img src={backdrop} alt="" className="h-full w-full object-cover object-top" />
         )}
-        <div className="absolute inset-0 bg-linear-to-t from-black via-black/70 to-black/30" />
-        <div className="absolute inset-0 bg-linear-to-r from-black via-black/60 to-transparent" />
+        {trailer && (
+          <TrailerVideo
+            key={trailer.key}
+            videoKey={trailer.key}
+            muted={muted}
+            onReady={() => setReadyKey(trailer.key)}
+          />
+        )}
+        <div className="absolute inset-0 bg-linear-to-r from-black/90 via-black/55 to-black/10" />
+        <div className="absolute inset-0 bg-linear-to-t from-black/80 via-black/30 to-black/40" />
       </div>
 
-      <div className="page-container relative pt-20 pb-16 sm:pt-24">
+      {trailer && readyKey === trailer.key && (
+        <SoundToggle
+          muted={muted}
+          onToggle={() => setMuted((m) => !m)}
+          className="absolute top-20 right-4 z-20 sm:top-24 sm:right-6 lg:right-10"
+        />
+      )}
+
+      <div className="page-container relative z-10 pt-20 pb-16 sm:pt-24">
         {/* location.key "default" = first page of the visit: go home, not off-site. */}
         <button
           type="button"

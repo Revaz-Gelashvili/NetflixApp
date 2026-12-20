@@ -17,7 +17,7 @@ export default function App() {
     <div className="flex min-h-svh flex-col bg-black text-white">
       <ScrollToTop />
       <Header />
-      <main className="relative flex-1">
+      <main className="relative flex-1 overflow-x-clip">
         <Suspense fallback={<PageLoader />}>
           <Routes>
             <Route path="/" element={<Page />} />
