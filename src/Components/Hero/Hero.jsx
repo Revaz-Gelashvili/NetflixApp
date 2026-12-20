@@ -41,13 +41,13 @@ export default function Hero({ movies }) {
 
   useEffect(() => {
     // Keep the current slide while the user listens to it.
-    if (reducedMotion || paused || !sound.muted || movies.length < 2) return;
+    if (reducedMotion || paused || !sound.userMuted || movies.length < 2) return;
     const timer = setInterval(
       () => setIndex((i) => (i + 1) % movies.length),
       videoEnabled ? ROTATE_MS.trailer : ROTATE_MS.still,
     );
     return () => clearInterval(timer);
-  }, [movies.length, reducedMotion, paused, sound.muted, videoEnabled]);
+  }, [movies.length, reducedMotion, paused, sound.userMuted, videoEnabled]);
 
   if (!active) {
     return <div className="min-h-[max(72svh,30rem)] animate-pulse bg-white/3" />;

@@ -75,9 +75,9 @@ export default function TrailerVideo({ videoKey, muted, volume = 100, onReady })
 
 /** Mute button with a volume slider that opens on hover (always open on touch). */
 export function SoundControl({ sound, className = "" }) {
-  const { muted, volume, toggleMuted, changeVolume } = sound;
-  const level = muted ? 0 : volume;
-  const Icon = muted ? SoundOffIcon : volume < 50 ? SoundLowIcon : SoundOnIcon;
+  const { userMuted: muted, toggleMuted, changeVolume } = sound;
+  const level = muted ? 0 : sound.volume;
+  const Icon = muted ? SoundOffIcon : level < 50 ? SoundLowIcon : SoundOnIcon;
 
   return (
     <div
@@ -92,7 +92,7 @@ export function SoundControl({ sound, className = "" }) {
           value={level}
           onChange={(e) => changeVolume(Number(e.target.value))}
           aria-label="Trailer volume"
-          aria-valuetext={muted ? "Muted" : `${volume}%`}
+          aria-valuetext={muted ? "Muted" : `${level}%`}
           style={{ "--fill": `${level}%` }}
           className="volume-range w-full"
         />

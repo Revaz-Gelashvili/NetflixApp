@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { useLocation } from "react-router-dom";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { VIDEO_QUERY } from "./TrailerVideo";
+import { CINEMA_EVENT } from "../../hooks/useCinemaIdle";
 
 // After this long without input, the interface fades and the video comes forward.
 export const IDLE_MS = 10_000;
@@ -35,15 +36,21 @@ export default function CinemaMode() {
     if (!active) return;
 
     let timer;
+    const setIdle = (idle) => {
+      if (idle === "idle" in root.dataset) return;
+      if (idle) root.dataset.idle = "";
+      else delete root.dataset.idle;
+      window.dispatchEvent(new Event(CINEMA_EVENT));
+    };
     const schedule = () => {
       clearTimeout(timer);
       timer = setTimeout(() => {
         if (isBusy()) schedule();
-        else root.dataset.idle = "";
+        else setIdle(true);
       }, IDLE_MS);
     };
     const wake = () => {
-      if ("idle" in root.dataset) delete root.dataset.idle;
+      setIdle(false);
       schedule();
     };
 
@@ -53,7 +60,7 @@ export default function CinemaMode() {
     return () => {
       clearTimeout(timer);
       ACTIVITY.forEach((type) => window.removeEventListener(type, wake, options));
-      delete root.dataset.idle;
+      setIdle(false);
     };
   }, [active]);
 
