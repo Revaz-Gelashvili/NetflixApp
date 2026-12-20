@@ -40,7 +40,7 @@ export default function LibraryView({ kind, title, timeField, icon, empty }) {
 
   let content;
   if (initializing || library.loading) {
-    content = <SkeletonGrid count={7} />;
+    content = <SkeletonGrid rows={2} />;
   } else if (!user) {
     content = (
       <EmptyState

@@ -43,6 +43,9 @@ export const getMovieDetails = (id, signal) =>
     signal,
   );
 
+export const getMovieVideos = (id, signal) =>
+  request(`/movie/${id}/videos`, {}, signal);
+
 export function pickTrailer(videos) {
   const youtube = (videos?.results ?? []).filter((v) => v.site === "YouTube");
   return (

@@ -1,6 +1,7 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
+import { useGridColumns } from "../../hooks/useGridColumns";
 import backgroundVideo from "../../assets/bg-video.mp4";
 
 export function Spinner({ className = "size-10" }) {
@@ -22,17 +23,22 @@ export function PageLoader() {
 }
 
 export function MovieGrid({ children }) {
+  const columns = useGridColumns();
   return (
-    <div className="grid grid-cols-2 gap-x-3 gap-y-5 min-[480px]:grid-cols-3 sm:gap-x-4 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7">
+    <div
+      className="grid gap-x-3 gap-y-5 sm:gap-x-4"
+      style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}
+    >
       {children}
     </div>
   );
 }
 
-export function SkeletonGrid({ count = 14 }) {
+export function SkeletonGrid({ rows = 4 }) {
+  const columns = useGridColumns();
   return (
     <MovieGrid>
-      {Array.from({ length: count }, (_, i) => (
+      {Array.from({ length: rows * columns }, (_, i) => (
         <div
           key={i}
           className="aspect-2/3 animate-pulse rounded-xl bg-white/5 ring-1 ring-white/5"
@@ -67,8 +73,9 @@ export function EmptyState({ icon: Icon, title, text, action, children }) {
 }
 
 /**
- * The brand background video, only on wider screens that allow motion:
- * the file is 5 MB, too heavy to autoplay on phones.
+ * The brand background video behind the page, dimmed like a dark screening
+ * room: vignette, a warm glow from the "screen" above and light film grain.
+ * Only on wider screens that allow motion: the file is 5 MB, too heavy for phones.
  */
 export function AmbientBackground() {
   const showVideo = useMediaQuery(
@@ -89,8 +96,10 @@ export function AmbientBackground() {
           <source src={backgroundVideo} type="video/mp4" />
         </video>
       )}
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(220,38,38,0.12),transparent_60%)]" />
-      <div className="absolute inset-0 bg-black/75" />
+      <div className="absolute inset-0 bg-black/70" />
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_60%_at_50%_0%,rgba(220,38,38,0.14),transparent_70%)]" />
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_45%,rgba(0,0,0,0.85)_100%)]" />
+      <div className="film-grain absolute inset-0 opacity-[0.06]" />
     </div>
   );
 }
