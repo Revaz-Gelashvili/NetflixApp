@@ -4,7 +4,8 @@ import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { getMovieVideos, pickTrailer } from "../../DataBase/tmdb.api";
 import { formatRating, getYear, imageUrl } from "../../utils/movie";
 import LibraryButtons from "../Library/LibraryButtons";
-import TrailerVideo, { SoundToggle, VIDEO_QUERY } from "../Theater/TrailerVideo";
+import TrailerVideo, { SoundControl, VIDEO_QUERY } from "../Theater/TrailerVideo";
+import { useTrailerSound } from "../../hooks/useTrailerSound";
 import { InfoIcon, StarIcon } from "../Icons/Icons";
 
 // Slides last longer where a trailer plays behind them.
@@ -13,7 +14,7 @@ const ROTATE_MS = { still: 8000, trailer: 24000 };
 export default function Hero({ movies }) {
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
-  const [muted, setMuted] = useState(true);
+  const sound = useTrailerSound();
   const [trailers, setTrailers] = useState({});
   const [readyKey, setReadyKey] = useState(null);
   const reducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
@@ -40,13 +41,13 @@ export default function Hero({ movies }) {
 
   useEffect(() => {
     // Keep the current slide while the user listens to it.
-    if (reducedMotion || paused || !muted || movies.length < 2) return;
+    if (reducedMotion || paused || !sound.muted || movies.length < 2) return;
     const timer = setInterval(
       () => setIndex((i) => (i + 1) % movies.length),
       videoEnabled ? ROTATE_MS.trailer : ROTATE_MS.still,
     );
     return () => clearInterval(timer);
-  }, [movies.length, reducedMotion, paused, muted, videoEnabled]);
+  }, [movies.length, reducedMotion, paused, sound.muted, videoEnabled]);
 
   if (!active) {
     return <div className="min-h-[max(72svh,30rem)] animate-pulse bg-white/3" />;
@@ -98,7 +99,8 @@ export default function Hero({ movies }) {
           <TrailerVideo
             key={trailerKey}
             videoKey={trailerKey}
-            muted={muted}
+            muted={sound.muted}
+            volume={sound.volume}
             onReady={() => setReadyKey(trailerKey)}
           />
         )}
@@ -142,9 +144,8 @@ export default function Hero({ movies }) {
           </div>
 
           {videoReady && (
-            <SoundToggle
-              muted={muted}
-              onToggle={() => setMuted((m) => !m)}
+            <SoundControl
+              sound={sound}
               className="mb-1 shrink-0"
             />
           )}

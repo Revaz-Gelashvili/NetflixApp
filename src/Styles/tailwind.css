@@ -97,6 +97,37 @@
   .film-grain {
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   }
+  /* Volume slider: red fill up to --fill, white thumb. */
+  .volume-range {
+    appearance: none;
+    height: 4px;
+    border-radius: 9999px;
+    background: linear-gradient(
+      to right,
+      #dc2626 var(--fill, 0%),
+      rgb(255 255 255 / 0.3) var(--fill, 0%)
+    );
+    cursor: pointer;
+  }
+  .volume-range::-webkit-slider-thumb {
+    appearance: none;
+    width: 14px;
+    height: 14px;
+    border-radius: 9999px;
+    background: #fff;
+    box-shadow: 0 1px 4px rgb(0 0 0 / 0.5);
+  }
+  .volume-range::-moz-range-thumb {
+    width: 14px;
+    height: 14px;
+    border: 0;
+    border-radius: 9999px;
+    background: #fff;
+  }
+  .volume-range:focus-visible {
+    outline: 2px solid #ef4444;
+    outline-offset: 4px;
+  }
   /* Soft fade from a backdrop into the ambient video below it. */
   .fade-bottom {
     mask-image: linear-gradient(to bottom, #000 0%, #000 55%, transparent 100%);
