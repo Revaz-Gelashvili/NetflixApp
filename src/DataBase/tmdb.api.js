@@ -1,63 +1,54 @@
-const API_KEY = "7f911a9b92625a0b62ba46d978ca4e33";
+// TMDB v3 keys are client-side keys; override with VITE_TMDB_API_KEY in .env.local.
+const API_KEY =
+  import.meta.env.VITE_TMDB_API_KEY || "7f911a9b92625a0b62ba46d978ca4e33";
 const BASE_URL = "https://api.themoviedb.org/3";
 
-export const getPopularMovies = async () => {
-  try {
-    const [page1, page2] = await Promise.all([
-      fetch(
-        `${BASE_URL}/movie/popular?api_key=${API_KEY}&language=en-US&page=1`,
-      ),
-      fetch(
-        `${BASE_URL}/movie/popular?api_key=${API_KEY}&language=en-US&page=2`,
-      ),
-    ]);
+export const CATEGORIES = [
+  { id: "popular", label: "Popular" },
+  { id: "now_playing", label: "Now Playing" },
+  { id: "top_rated", label: "Top Rated" },
+  { id: "upcoming", label: "Upcoming" },
+];
 
-    const data1 = await page1.json();
-    const data2 = await page2.json();
+async function request(path, params = {}, signal) {
+  const url = new URL(`${BASE_URL}${path}`);
+  url.search = new URLSearchParams({
+    api_key: API_KEY,
+    language: "en-US",
+    ...params,
+  }).toString();
 
-    return [...data1.results, ...data2.results];
-  } catch (error) {
-    console.error(error);
-    return [];
+  const response = await fetch(url, { signal });
+  if (!response.ok) {
+    const error = new Error(`TMDB request failed: ${response.status}`);
+    error.status = response.status;
+    throw error;
   }
-};
+  return response.json();
+}
 
-export const searchMovies = async (query) => {
-  try {
-    const encodedQuery = encodeURIComponent(query);
+export const getMovies = (category, page = 1, signal) =>
+  request(`/movie/${category}`, { page }, signal);
 
-    const [res1, res2] = await Promise.all([
-      fetch(
-        `${BASE_URL}/search/movie?api_key=${API_KEY}&language=en-US&query=${encodedQuery}&page=1`,
-      ),
-      fetch(
-        `${BASE_URL}/search/movie?api_key=${API_KEY}&language=en-US&query=${encodedQuery}&page=2`,
-      ),
-    ]);
+export const searchMovies = (query, page = 1, signal) =>
+  request("/search/movie", { query, page, include_adult: "false" }, signal);
 
-    const data1 = await res1.json();
-    const data2 = await res2.json();
+export const getTrending = (signal) =>
+  request("/trending/movie/week", {}, signal);
 
-    return [...(data1.results || []), ...(data2.results || [])];
-  } catch (error) {
-    console.error(error);
-    return [];
-  }
-};
-
-export const getMovieDetails = async (id) => {
-  const response = await fetch(
-    `${BASE_URL}/movie/${id}?api_key=${API_KEY}&language=en-US`,
+export const getMovieDetails = (id, signal) =>
+  request(
+    `/movie/${id}`,
+    { append_to_response: "videos,credits,recommendations" },
+    signal,
   );
-  return await response.json();
-};
 
-export const getMovieVideos = async (id) => {
-  const response = await fetch(
-    `${BASE_URL}/movie/${id}/videos?api_key=${API_KEY}&language=en-US`,
+export function pickTrailer(videos) {
+  const youtube = (videos?.results ?? []).filter((v) => v.site === "YouTube");
+  return (
+    youtube.find((v) => v.type === "Trailer" && v.official) ??
+    youtube.find((v) => v.type === "Trailer") ??
+    youtube.find((v) => v.type === "Teaser") ??
+    null
   );
-  const data = await response.json();
-  return data.results.find(
-    (vid) => vid.type === "Trailer" && vid.site === "YouTube",
-  );
-};
+}

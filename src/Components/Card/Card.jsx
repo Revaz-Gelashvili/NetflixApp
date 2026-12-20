@@ -1,96 +1,102 @@
-import React, { useState, useEffect } from "react";
+import React from "react";
 import { Link } from "react-router-dom";
-import Favourite from "../../assets/svg/favourite.svg";
-import UnFavourite from "../../assets/svg/unfavourite.svg";
-import { useAuth } from "../../Context/AuthContext";
-import { addToWishlist, removeFromWishlist } from "../../DataBase/database.js";
+import { useMovieActions } from "../../hooks/useMovieActions";
+import {
+  formatRating,
+  getYear,
+  imageUrl,
+  toLibraryMovie,
+} from "../../utils/movie";
+import { CheckIcon, FilmIcon, HeartIcon, StarIcon } from "../Icons/Icons";
 
-export default function Card({
-  title,
-  backdrop_path,
-  release_date,
-  vote_average,
-  id,
-  initialIsFavourite,
-}) {
-  const { user } = useAuth();
-  const [isFavourite, setIsFavourite] = useState(initialIsFavourite);
-  const fullImageUrl = `https://image.tmdb.org/t/p/w500${backdrop_path}`;
+const iconButton =
+  "grid size-9 place-items-center rounded-full bg-black/65 ring-1 ring-white/15 transition hover:bg-black/85 hover:scale-110 active:scale-95 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-red-500";
 
-  useEffect(() => {
-    setIsFavourite(initialIsFavourite);
-  }, [initialIsFavourite]);
+export default function Card({ movie, subtitle, eager = false }) {
+  const m = toLibraryMovie(movie);
+  const { inWishlist, watched, toggleWishlist, toggleWatched, busy } =
+    useMovieActions(m);
 
-  const handleAddClick = async (e) => {
-    e.preventDefault();
-    e.stopPropagation();
-
-    if (!user) {
-      alert("First, log in to your account!");
-      return;
-    }
-
-    const movieData = {
-      id: id,
-      title: title,
-      poster: backdrop_path,
-      release_date: release_date,
-      vote_average: vote_average,
-    };
-
-    try {
-      if (!isFavourite) {
-        await addToWishlist(user.uid, movieData);
-        setIsFavourite(true);
-      } else {
-        await removeFromWishlist(user.uid, movieData);
-        setIsFavourite(false);
-      }
-    } catch (error) {
-      console.error("Error:", error);
-    }
-  };
+  const poster = imageUrl(m.poster, "w342");
+  const year = getYear(m.release_date);
+  const rating = formatRating(m.vote_average);
 
   return (
-    <Link
-      to={`/movie/${id}`}
-      className="group block transform hover:scale-105 transition-transform duration-300"
-    >
-      <div
-        className="relative w-38 sm:w-50 h-64 rounded-2xl overflow-hidden shadow-2xl"
-        style={{
-          backgroundImage: `url(${fullImageUrl})`,
-          backgroundSize: "cover",
-          backgroundPosition: "center",
-        }}
+    <article className="group relative">
+      <Link
+        to={`/movie/${m.id}`}
+        aria-label={year ? `${m.title} (${year})` : m.title}
+        className="relative block aspect-2/3 overflow-hidden rounded-xl bg-neutral-900 shadow-lg shadow-black/40 ring-1 ring-white/10 transition duration-300 hover:ring-white/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600"
       >
-        <div className="absolute inset-0 bg-linear-to-t from-black via-transparent to-transparent opacity-90"></div>
-        <div className="absolute inset-0 bg-linear-to-b from-black via-transparent to-transparent opacity-50"></div>
-
-        <button
-          className="p-4 shadow-2xl absolute right-0 z-10 cursor-pointer"
-          onClick={handleAddClick}
-        >
+        {poster ? (
           <img
-            src={isFavourite ? Favourite : UnFavourite}
-            alt="favourite"
-            className="w-6 h-6 transition-all duration-300"
+            src={poster}
+            alt=""
+            loading={eager ? "eager" : "lazy"}
+            decoding="async"
+            className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
           />
-        </button>
+        ) : (
+          <div className="flex h-full w-full flex-col items-center justify-center gap-2 p-4 text-center text-neutral-500">
+            <FilmIcon className="size-10" />
+          </div>
+        )}
 
-        <div className="absolute bottom-0 p-3 text-white w-full">
-          <h3 className="font-bold text-lg leading-tight transition-all duration-300 group-hover:-translate-y-4 group-hover:scale-105 origin-left">
-            {title}
+        <div className="pointer-events-none absolute inset-0 bg-linear-to-t from-black via-black/10 to-transparent" />
+
+        <div className="absolute inset-x-0 bottom-0 p-2.5 sm:p-3">
+          <h3 className="line-clamp-2 text-sm leading-snug font-semibold text-white sm:text-[15px]">
+            {m.title}
           </h3>
-
-          <div className="mt-2 flex justify-between items-center gap-2 transition-all duration-300 lg:opacity-0 group-hover:opacity-100 group-hover:-translate-y-2">
-            <p className="text-xs text-gray-400">{release_date}</p>
-            <span className="bg-yellow-500 text-black text-[10px] font-bold px-1.5 py-1.5 sm:px-3 sm:py-1 rounded-2xl text-center">
-              IMDB: {vote_average?.toFixed(1) || "N/A"}
-            </span>
+          <div className="mt-1 flex items-center justify-between gap-2 text-xs text-neutral-300">
+            <span className="truncate">{subtitle ?? year}</span>
+            {rating && (
+              <span
+                title="TMDB user score"
+                className="inline-flex shrink-0 items-center gap-1 font-semibold text-amber-400"
+              >
+                <StarIcon className="size-3" />
+                {rating}
+              </span>
+            )}
           </div>
         </div>
+      </Link>
+
+      <div className="absolute top-2 right-2 flex flex-col gap-2">
+        <button
+          type="button"
+          onClick={toggleWishlist}
+          disabled={busy}
+          aria-pressed={inWishlist}
+          aria-label={
+            inWishlist
+              ? `Remove ${m.title} from wishlist`
+              : `Add ${m.title} to wishlist`
+          }
+          className={`${iconButton} ${inWishlist ? "text-red-500" : "text-white"}`}
+        >
+          <HeartIcon filled={inWishlist} className="size-4.5" />
+        </button>
+        <button
+          type="button"
+          onClick={toggleWatched}
+          disabled={busy}
+          aria-pressed={watched}
+          aria-label={
+            watched
+              ? `Remove ${m.title} from watched`
+              : `Mark ${m.title} as watched`
+          }
+          className={`${iconButton} ${
+            watched
+              ? "bg-emerald-600/90 text-white ring-emerald-400/40 hover:bg-emerald-600"
+              : "text-white can-hover:opacity-0 can-hover:group-hover:opacity-100 can-hover:focus-visible:opacity-100"
+          }`}
+        >
+          <CheckIcon className="size-4" />
+        </button>
       </div>
-    </Link>
+    </article>
   );
 }

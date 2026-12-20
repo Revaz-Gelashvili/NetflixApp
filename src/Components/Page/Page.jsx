@@ -1,75 +1,198 @@
 import React, { useEffect, useState } from "react";
-import { getPopularMovies, searchMovies } from "../../DataBase/tmdb.api";
+import { useSearchParams } from "react-router-dom";
+import {
+  CATEGORIES,
+  getMovies,
+  getTrending,
+  searchMovies,
+} from "../../DataBase/tmdb.api";
+import { useToast } from "../../Context/contexts";
+import { useDocumentTitle } from "../../hooks/useDocumentTitle";
+import { uniqueById } from "../../utils/movie";
 import Card from "../Card/Card.jsx";
-import backgroundVideo from "../../assets/bg-video.mp4";
-import { useAuth } from "../../Context/AuthContext.jsx";
-import { db } from "../../DataBase/firebase.js";
-import { doc, onSnapshot } from "firebase/firestore";
+import Hero from "../Hero/Hero.jsx";
+import {
+  AmbientBackground,
+  EmptyState,
+  MovieGrid,
+  SkeletonGrid,
+  Spinner,
+} from "../UI/UI.jsx";
+import { FilmIcon, SearchIcon } from "../Icons/Icons";
 
-export default function Page({ searchQuery }) {
-  const [movies, setMovies] = useState([]);
-  const [favouriteIds, setFavouriteIds] = useState([]);
-  const { user } = useAuth();
+const EMPTY_LIST = { key: null, items: [], page: 0, totalPages: 0, error: null };
+const fetchPage = (query, category, page, signal) =>
+  query
+    ? searchMovies(query, page, signal)
+    : getMovies(category, page, signal);
+
+export default function Page() {
+  const [params, setParams] = useSearchParams();
+  const toast = useToast();
+  const query = (params.get("q") ?? "").trim();
+  const tabParam = params.get("tab");
+  const category = CATEGORIES.some((c) => c.id === tabParam)
+    ? tabParam
+    : "popular";
+
+  const [attempt, setAttempt] = useState(0);
+  const key = `${query ? `q:${query}` : `c:${category}`}#${attempt}`;
+  const [list, setList] = useState(EMPTY_LIST);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [trending, setTrending] = useState([]);
+
+  useDocumentTitle(query ? `“${query}”` : "");
 
   useEffect(() => {
-    const loadingData = async () => {
-      let data;
-      if (searchQuery.trim()) {
-        data = await searchMovies(searchQuery);
-      } else {
-        data = await getPopularMovies();
-      }
-      setMovies(data);
-    };
-    loadingData();
-  }, [searchQuery]);
+    const controller = new AbortController();
+    getTrending(controller.signal)
+      .then((data) =>
+        setTrending(
+          data.results.filter((m) => m.backdrop_path).slice(0, 6),
+        ),
+      )
+      .catch((error) => error.name !== "AbortError" && console.error(error));
+    return () => controller.abort();
+  }, []);
 
   useEffect(() => {
-    if (!user) return;
+    const controller = new AbortController();
+    fetchPage(query, category, 1, controller.signal)
+      .then((data) =>
+        setList({
+          key,
+          items: uniqueById(data.results ?? []),
+          page: data.page ?? 1,
+          totalPages: Math.min(data.total_pages ?? 1, 500),
+          error: null,
+        }),
+      )
+      .catch((error) => {
+        if (error.name === "AbortError") return;
+        console.error(error);
+        setList({ ...EMPTY_LIST, key, error });
+      });
+    return () => controller.abort();
+  }, [key, query, category]);
 
-    const userDocRef = doc(db, "users", user.uid);
-    const unsubscribe = onSnapshot(userDocRef, (doc) => {
-      if (doc.exists()) {
-        const wishlist = doc.data().wishlist || [];
-        const ids = wishlist.map((movie) => movie.id);
-        setFavouriteIds(ids);
-      }
-    });
+  const loading = list.key !== key;
+  const canLoadMore = !loading && list.page < list.totalPages;
 
-    return () => unsubscribe();
-  }, [user]);
-
-  const displayMovies = movies.slice(0, 24);
+  const loadMore = async () => {
+    const requestKey = list.key;
+    setLoadingMore(true);
+    try {
+      const data = await fetchPage(query, category, list.page + 1);
+      setList((prev) =>
+        prev.key !== requestKey
+          ? prev
+          : {
+              ...prev,
+              items: uniqueById([...prev.items, ...(data.results ?? [])]),
+              page: data.page,
+            },
+      );
+    } catch (error) {
+      console.error(error);
+      toast.show("Could not load more movies.", { type: "error" });
+    } finally {
+      setLoadingMore(false);
+    }
+  };
 
   return (
-    <section className="relative min-h-screen bg-black md:pt-14">
-      <video
-        autoPlay
-        loop
-        muted
-        playsInline
-        className="fixed top-0 left-0 w-full h-full object-cover z-0"
-      >
-        <source src={backgroundVideo} type="video/mp4" />
-      </video>
+    <div className="relative">
+      <AmbientBackground />
 
-      <div className="fixed inset-0 bg-black/60 z-10 pointer-events-none"></div>
+      <div className="relative z-10">
+        {!query && <Hero movies={trending} />}
 
-      <div className="relative z-20 pt-24 md:p-9 p-4">
-        <div className="flex flex-wrap gap-6 justify-center">
-          {displayMovies.map((item) => (
-            <Card
-              key={item.id}
-              {...item}
-              initialIsFavourite={favouriteIds.includes(item.id)}
-            />
-          ))}
-
-          {movies.length === 0 && searchQuery && (
-            <h2 className="text-white text-2xl mt-10">Фильмы не найдены</h2>
+        <section
+          className={`page-container pb-16 ${query ? "pt-32 md:pt-28" : "pt-4"}`}
+        >
+          {query ? (
+            <div className="mb-6">
+              <p className="text-sm text-neutral-400">Search results for</p>
+              <h1 className="mt-1 text-2xl font-bold break-words text-white sm:text-3xl">
+                “{query}”
+              </h1>
+            </div>
+          ) : (
+            <div
+              role="tablist"
+              aria-label="Categories"
+              className="no-scrollbar -mx-4 mb-6 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:px-0"
+            >
+              {CATEGORIES.map((c) => (
+                <button
+                  key={c.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={c.id === category}
+                  onClick={() =>
+                    setParams(c.id === "popular" ? {} : { tab: c.id }, {
+                      replace: true,
+                      preventScrollReset: true,
+                    })
+                  }
+                  className={`h-10 shrink-0 rounded-full px-5 text-sm font-semibold transition ${
+                    c.id === category
+                      ? "bg-white text-black"
+                      : "bg-white/5 text-neutral-300 ring-1 ring-white/10 hover:bg-white/10 hover:text-white"
+                  }`}
+                >
+                  {c.label}
+                </button>
+              ))}
+            </div>
           )}
-        </div>
+
+          {loading ? (
+            <SkeletonGrid />
+          ) : list.error ? (
+            <EmptyState
+              icon={FilmIcon}
+              title="Movies did not load"
+              text="TMDB could not be reached. Check your connection and try again."
+            >
+              <button
+                type="button"
+                onClick={() => setAttempt((a) => a + 1)}
+                className="mt-6 inline-flex h-11 items-center rounded-full bg-red-600 px-6 text-sm font-semibold text-white hover:bg-red-500"
+              >
+                Try again
+              </button>
+            </EmptyState>
+          ) : list.items.length === 0 ? (
+            <EmptyState
+              icon={SearchIcon}
+              title="Nothing found"
+              text={`No movies match “${query}”. Check the spelling or try another title.`}
+            />
+          ) : (
+            <>
+              <MovieGrid>
+                {list.items.map((movie, i) => (
+                  <Card key={movie.id} movie={movie} eager={i < 6} />
+                ))}
+              </MovieGrid>
+
+              {canLoadMore && (
+                <div className="mt-10 flex justify-center">
+                  <button
+                    type="button"
+                    onClick={loadMore}
+                    disabled={loadingMore}
+                    className="inline-flex h-12 min-w-44 items-center justify-center gap-2 rounded-full bg-white/10 px-8 text-sm font-semibold text-white ring-1 ring-white/15 transition hover:bg-white/15 disabled:opacity-70"
+                  >
+                    {loadingMore ? <Spinner className="size-5" /> : "Load more"}
+                  </button>
+                </div>
+              )}
+            </>
+          )}
+        </section>
       </div>
-    </section>
+    </div>
   );
 }
